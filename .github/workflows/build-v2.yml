@@ -1,0 +1,35 @@
+name: Build GeckoVertex 2.0.0
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Source ZIP & Link Local GeckoLib
+        run: |
+          unzip -o GeckoVertex-2.0.0-source.zip -d work
+          GL_JAR=$(find . -maxdepth 3 -name "geckolib-fabric-26.3-*.jar" -not -path "./work/*" | head -n 1)
+          if [ -n "$GL_JAR" ]; then
+            mkdir -p work/libs
+            cp "$GL_JAR" work/libs/geckolib.jar
+            sed -i 's|modImplementation "com.geckolib:geckolib-fabric-.*"|modImplementation files("libs/geckolib.jar")|' work/build.gradle
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.2'
+      - name: Build Mod JAR
+        working-directory: work
+        run: gradle build --no-daemon
+      - name: Upload Built JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: geckovertex-fabric-26.3-2.0.0
+          path: work/build/libs/*.jar
