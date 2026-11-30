@@ -9,14 +9,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Extract Source ZIP & Link Local GeckoLib
+      - name: Extract Source ZIP & Patch MC 26.3 Unobfuscated Loom
         run: |
           unzip -o GeckoVertex-2.0.0-source.zip -d work
+          sed -i 's|net.fabricmc.fabric-loom-remap|net.fabricmc.fabric-loom|g' work/build.gradle
+          sed -i '/mappings loom.officialMojangMappings()/d' work/build.gradle
+          sed -i 's|modImplementation|implementation|g' work/build.gradle
           GL_JAR=$(find . -maxdepth 3 -name "geckolib-fabric-26.3-*.jar" -not -path "./work/*" | head -n 1)
           if [ -n "$GL_JAR" ]; then
             mkdir -p work/libs
             cp "$GL_JAR" work/libs/geckolib.jar
-            sed -i 's|modImplementation "com.geckolib:geckolib-fabric-.*"|modImplementation files("libs/geckolib.jar")|' work/build.gradle
+            sed -i 's|implementation "com.geckolib:geckolib-fabric-.*"|implementation files("libs/geckolib.jar")|' work/build.gradle
           fi
       - uses: actions/setup-java@v4
         with:
